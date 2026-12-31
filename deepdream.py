@@ -5,6 +5,15 @@ import cv2
 import numpy as np
 from moviepy import ImageSequenceClip
 import timm 
+import argparse
+
+parser = argparse.ArgumentParser(description="Example script with flags")
+
+parser.add_argument("-a", "--adam", help="Use adam vs. standard Grad. Descent", action="store_true")
+parser.add_argument("-mi", "--modelIter", help="Number of iterations per model", type=int, default=200)
+parser.add_argument("-fi", "--frameIter", help="Number of iterations per frame", type=int, default=15)
+
+args = parser.parse_args()
 
 # improved inference speed
 torch.backends.cudnn.benchmark = True
@@ -22,6 +31,11 @@ if not torch.cuda.is_available():
 device = torch.device("cuda:0")
 
 print("Using GPU:", torch.cuda.get_device_name(device))
+
+print("\nIterations per model:", args.modelIter)
+print("Iterations per frame:", args.frameIter)
+print("Using Adam?:", args.adam)
+print("\n")
 
 def load_image(img_path):
     img = cv2.imread(img_path)
@@ -100,15 +114,20 @@ img_path = 'image_input/wallpaper1.jpg'  # Update with your image path
 original_image = load_image(img_path)
 
 # Apply DeepDream
-model_iterations = 200  # Number of iterations per model
+model_iterations = args.modelIter # Number of iterations per model
 iteration_results = {model_name: [] for model_name in models}
 
 for model_name, model in models.items():
     print(f"Processing with {model_name}")
     processed_image = original_image.clone()
     for iteration in range(model_iterations):
-        processed_image = deep_dream(
-            processed_image, model, iterations=15, lr=0.02)
+
+        if(args.adam):
+            processed_image = deep_dream_adam(
+                processed_image, model, iterations=args.frameIter, lr=0.005)
+        else:
+            processed_image = deep_dream(
+                processed_image, model, iterations=args.frameIter, lr=0.02)
 
         # Store each iteration's result
         image_np = processed_image.squeeze().permute(1, 2, 0).detach().cpu().numpy()
