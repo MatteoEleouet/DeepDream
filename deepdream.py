@@ -12,8 +12,15 @@ parser = argparse.ArgumentParser(description="Example script with flags")
 parser.add_argument("-a", "--adam", help="Use adam vs. standard Grad. Descent", action="store_true")
 parser.add_argument("-mi", "--modelIter", help="Number of iterations per model", type=int, default=200)
 parser.add_argument("-fi", "--frameIter", help="Number of iterations per frame", type=int, default=15)
+parser.add_argument("-lr", "--learningRate", help="Learning rate", type=float)
 
 args = parser.parse_args()
+
+if not args.learningRate:
+    if args.adam:
+        args.learningRate = 0.005
+    else:
+        args.learningRate = 0.02
 
 # improved inference speed
 torch.backends.cudnn.benchmark = True
@@ -35,7 +42,7 @@ print("Using GPU:", torch.cuda.get_device_name(device))
 print("\nIterations per model:", args.modelIter)
 print("Iterations per frame:", args.frameIter)
 print("Using Adam?:", args.adam)
-print("\n")
+print("Learning rate:", args.learningRate)
 
 def load_image(img_path):
     img = cv2.imread(img_path)
@@ -60,44 +67,44 @@ def pad_image_top(img, pad_height=40, pad_color=(255, 255, 255)):
     return np.vstack((padded_img, img))
 
 
-def deep_dream_adam(image, model, iterations, lr):
-    transformed = image.clone().detach().to(device)
-    transformed.requires_grad = True
+def deep_dream(image, model, iterations, lr, adm):
+    if adm:
+        transformed = image.clone().detach().to(device)
+        transformed.requires_grad = True
 
-    optimizer = torch.optim.Adam([transformed], lr=lr)
+        optimizer = torch.optim.Adam([transformed], lr=lr)
 
-    for i in range(iterations):
-        optimizer.zero_grad()
-        out = model(transformed)
-        loss = -out.norm()
-        loss.backward()
-        optimizer.step()
+        for i in range(iterations):
+            optimizer.zero_grad()
+            out = model(transformed)
+            loss = -out.norm()
+            loss.backward()
+            optimizer.step()
 
-        # Optional: Clip the values to maintain image quality
-        transformed.data.clamp_(0, 1)
+            # Optional: Clip the values to maintain image quality
+            transformed.data.clamp_(0, 1)
 
-    return transformed
+        return transformed
+    
+    else:
 
-# original deepdream implementation
-def deep_dream(image, model, iterations, lr):
-    transformed = image.detach().clone().requires_grad_(True)
-
-    for i in range(iterations):
-        out = model(transformed)
-        loss = out.norm()
-
-        grad = torch.autograd.grad(loss, transformed)[0]
-
-        with torch.no_grad():
-            grad /= grad.abs().mean() + 1e-8
-            transformed.add_(grad, alpha=lr)
-            transformed.clamp_(0, 1)
-
-    return transformed.detach()
+        transformed = image.detach().clone().requires_grad_(True)
+        
+        for i in range(iterations):
+            out = model(transformed)
+            loss = out.norm()
+    
+            grad = torch.autograd.grad(loss, transformed)[0]
+    
+            with torch.no_grad():
+                grad /= grad.abs().mean() + 1e-8
+                transformed.add_(grad, alpha=lr)
+                transformed.clamp_(0, 1)
+    
+        return transformed.detach()
 
 
-# Load the models and transfer them to the device
-# f0x3s - replaced depricated 'pretrained' param for vgg19, inception
+# Load the models and transfer them to the device - replaced depricated 'pretrained' param for vgg19, inception
 models = {
     'vgg19': vgg19(weights=VGG19_Weights.DEFAULT).features.to(device).eval(),
     'vit': timm.create_model('vit_base_patch16_224', pretrained=True).to(device).eval(),  # Load ViT model
@@ -122,12 +129,8 @@ for model_name, model in models.items():
     processed_image = original_image.clone()
     for iteration in range(model_iterations):
 
-        if(args.adam):
-            processed_image = deep_dream_adam(
-                processed_image, model, iterations=args.frameIter, lr=0.005)
-        else:
-            processed_image = deep_dream(
-                processed_image, model, iterations=args.frameIter, lr=0.02)
+        processed_image = deep_dream(
+            processed_image, model, iterations=args.frameIter, lr=args.learningRate, adm=args.adam)
 
         # Store each iteration's result
         image_np = processed_image.squeeze().permute(1, 2, 0).detach().cpu().numpy()

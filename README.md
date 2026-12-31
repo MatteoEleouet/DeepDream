@@ -1,98 +1,99 @@
-# DeepDream
+# Expanded DeepDream
 
-## Overview
 This project showcases the application of the DeepDream algorithm using different convolutional neural networks (CNNs). The DeepDream algorithm, originally developed by researchers at Google, manipulates the features learned by a neural network to create dream-like, surreal images. This project applies DeepDream to a single input image using three different models: VGG19, Vision Transformer (ViT), and InceptionV3. The transformations at each iteration are compiled into videos to visualize the evolution of the dream-like features.
 
 Three gif are generated, showcasing the transformations with each iteration for the VGG19, ViT, and InceptionV3 models. These videos provide a fascinating look at how each model perceives and transforms the input image.
-![DeepDream Prince GIF](deepdream_prince.gif)
-![DeepDream Paris GIF](deepdream_paris02.gif)
-![DeepDream Wallpaper GIF](deepdream_wallpaper.gif)
+
+This is a fork of [MatteoEleouet/DeepDream](https://github.com/MatteoEleouet/DeepDream). The original project provides the three-model comparison and video layout.
+
+## What changed in this fork
+
+- Added normalized gradient ascent as the default optimizer.
+- Added command-line options for frame count, optimization steps per frame, and learning rate.
+- Added dependency management with [uv](https://docs.astral.sh/uv/).
+- Added CUDA diagnostics at startup and enabled cuDNN benchmarking for the fixed input size.
+- Updated VGG19 and InceptionV3 to use TorchVision’s weights API.
+
 
 ## DeepDream Algorithm
 DeepDream is a technique which uses a convolutional neural network to find and enhance patterns in images, creating a dream-like appearance. The algorithm iteratively adjusts the input image to increase the activation of certain layers in the network.
 
 Reference: Mordvintsev, A., Olah, C., & Tyka, M. (2015). Inceptionism: Going Deeper into Neural Networks. Google Research Blog. Retrieved from https://research.googleblog.com/2015/06/inceptionism-going-deeper-into-neural.html
 
-## Installation
-To run the code, you need Python 3.x and the following dependencies:
+## Quick start
 
-- torch
-- torchvision
-- cv2 (OpenCV)
-- numpy
-- moviepy
-- timm (for Vision Transformer)
+You’ll need [uv](https://docs.astral.sh/uv/getting-started/installation/), an NVIDIA GPU with a compatible driver, and a CUDA-enabled build of [PyTorch](https://pytorch.org/get-started/locally/). The script uses the first visible CUDA device (`cuda:0`) and exits if CUDA is unavailable.
 
-1. Install `uv`:
-    
-    Windows:
+Clone this fork, open a terminal in the repository root, and install the dependencies.
 
-    ```powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"```
+```sh
+uv sync
+```
 
-  
-    Mac or Linux:
+Save your input image as `image_input/wallpaper1.jpg`, or change `img_path` in [deepdream.py](deepdream.py). The script resizes the image to 224 × 224 pixels. Crop it to a square first to avoid stretching.
 
-    ```curl -LsSf https://astral.sh/uv/install.sh | sh```
+```sh
+uv run deepdream.py
+```
 
-2. Sync Dependancies:
+The first run downloads pretrained weights if they aren’t already cached. The script writes `deepdream_video.mp4` in the working directory. Save or rename the video before running another comparison.
 
-    ```uv sync```
-  
+## Command-line options
 
+| Flag | Default | Effect |
+| --- | --- | --- |
+| `-a`, `--adam` | Off | Use Adam instead of normalized gradient ascent. |
+| `-mi`, `--modelIter` | `200` | Frames generated per model. All three models share the same video timeline. |
+| `-fi`, `--frameIter` | `15` | Optimization steps between saved frames. |
+| `-lr`, `--learningRate` | `0.02` or `0.005` with Adam | Step size for the selected optimizer. |
 
+At the defaults, each model takes 3,000 optimization steps. The resulting video has 200 frames at 30 fps and runs for about 6.7 seconds. Increase `--modelIter` for a longer video or `--frameIter` for more optimization between frames.
 
-## Usage
+### Examples
 
-1. Clone the repository.
-2. Place the image you want to transform in the project directory.
-3. Update img_path in the script with the path to your image.
-4. Run the script:
-```uv run deepdream.py```
-5. The script will generate a video file deepdream_video.mp4 showing the transformation process for each model.
+Generate a two-second preview with three steps per frame.
 
-### Repository Structure
-- **deepdream.py** : The main script with the DeepDream algorithm and video generation logic.
-- **deepdream_video.mp4** : Video output of the transformations (generated after running the script).
-- **input_image/your_image.jpg** : Example input image (replace with your image).
+```sh
+uv run deepdream.py -mi 60 -fi 3
+```
+
+Run the same preview with Adam and an explicit learning rate.
+
+```sh
+uv run deepdream.py --adam -mi 60 -fi 3 -lr 0.001
+```
+
+Show all options.
+
+```sh
+uv run deepdream.py --help
+```
+
+## Example animations
+
+These GIFs illustrate the original project’s comparisons. The script generates one MP4 per run.
+
+![Three models transforming a portrait of Prince](deepdream_prince.gif)
+
+<details>
+<summary>More examples</summary>
+
+![Three models transforming a photograph of Paris](deepdream_paris02.gif)
+
+![Three models transforming a wallpaper image](deepdream_wallpaper.gif)
+
+</details>
+
+## Credits and references
+
+Thanks to [MatteoEleouet](https://github.com/MatteoEleouet) for the original implementation.
+
+- Alexander Mordvintsev, Christopher Olah, and Mike Tyka (2015). [Inceptionism: Going Deeper into Neural Networks](https://research.googleblog.com/2015/06/inceptionism-going-deeper-into-neural.html).
+- Karen Simonyan and Andrew Zisserman (2014). [Very Deep Convolutional Networks for Large-Scale Image Recognition](https://arxiv.org/abs/1409.1556).
+- Christian Szegedy et al. (2016). [Rethinking the Inception Architecture for Computer Vision](https://arxiv.org/abs/1512.00567).
+- Alexey Dosovitskiy et al. (2020). [An Image Is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929).
 
 ## License
-This project is open-sourced under the MIT License. See the LICENSE file for more details.
 
-## Acknowledgments
-This project is inspired by the work of Alexander Mordvintsev, Christopher Olah, and Mike Tyka on DeepDream. The implementation utilizes PyTorch, OpenCV, and other open-source software.
+See the [license for this fork](LICENSE) and the [original project’s license](https://github.com/MatteoEleouet/DeepDream/blob/main/LICENSE).
 
-```bibtex
-@article{mordvintsev2015inceptionism,
-  title={Inceptionism: Going Deeper into Neural Networks},
-  author={Mordvintsev, Alexander and Olah, Christopher and Tyka, Mike},
-  year={2015},
-  url={https://research.googleblog.com/2015/06/inceptionism-going-deeper-into-neural.html}
-}
-```
-
-```bibtex
-@article{simonyan2014very,
-  title={Very deep convolutional networks for large-scale image recognition},
-  author={Simonyan, Karen and Zisserman, Andrew},
-  journal={arXiv preprint arXiv:1409.1556},
-  year={2014}
-}
-```
-
-```bibtex
-@article{szegedy2016rethinking,
-  title={Rethinking the Inception Architecture for Computer Vision},
-  author={Szegedy, Christian and Vanhoucke, Vincent and Ioffe, Sergey and Shlens, Jon and Wojna, Zbigniew},
-  journal={arXiv preprint arXiv:1512.00567},
-  year={2016}
-}
-```
-
-```bibtex
-@article{dosovitskiy2020image,
-  title={An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale},
-  author={Dosovitskiy, Alexey and Beyer, Lucas and Kolesnikov, Alexander and Weissenborn, Dirk and Zhai, Xiaohua and Unterthiner, Thomas and Dehghani, Mostafa and Minderer, Matthias and Heigold, Georg and Gelly, Sylvain and others},
-  journal={arXiv preprint arXiv:2010.11929},
-  year={2020}
-}
-```
