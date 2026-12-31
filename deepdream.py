@@ -46,7 +46,7 @@ def pad_image_top(img, pad_height=40, pad_color=(255, 255, 255)):
     return np.vstack((padded_img, img))
 
 
-def deep_dream(image, model, iterations, lr):
+def deep_dream_adam(image, model, iterations, lr):
     transformed = image.clone().detach().to(device)
     transformed.requires_grad = True
 
@@ -63,6 +63,23 @@ def deep_dream(image, model, iterations, lr):
         transformed.data.clamp_(0, 1)
 
     return transformed
+
+# original deepdream implementation
+def deep_dream(image, model, iterations, lr):
+    transformed = image.detach().clone().requires_grad_(True)
+
+    for i in range(iterations):
+        out = model(transformed)
+        loss = out.norm()
+
+        grad = torch.autograd.grad(loss, transformed)[0]
+
+        with torch.no_grad():
+            grad /= grad.abs().mean() + 1e-8
+            transformed.add_(grad, alpha=lr)
+            transformed.clamp_(0, 1)
+
+    return transformed.detach()
 
 
 # Load the models and transfer them to the device
