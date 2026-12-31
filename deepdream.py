@@ -1,13 +1,27 @@
 import torch
 import torchvision.transforms as transforms
-from torchvision import models
+from torchvision.models import vgg19, VGG19_Weights, inception_v3, Inception_V3_Weights
 import cv2
 import numpy as np
-from moviepy.editor import ImageSequenceClip
+from moviepy import ImageSequenceClip
 import timm 
+
+# improved inference speed
+torch.backends.cudnn.benchmark = True
 
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+# useful for debugging
+print("PyTorch version:", torch.__version__)
+print("CUDA version:", torch.version.cuda)
+print("CUDA available:", torch.cuda.is_available())
+
+if not torch.cuda.is_available():
+    raise RuntimeError("CUDA unavailable.")
+
+device = torch.device("cuda:0")
+
+print("Using GPU:", torch.cuda.get_device_name(device))
 
 def load_image(img_path):
     img = cv2.imread(img_path)
@@ -52,10 +66,11 @@ def deep_dream(image, model, iterations, lr):
 
 
 # Load the models and transfer them to the device
+# f0x3s - replaced depricated 'pretrained' param for vgg19, inception
 models = {
-    'vgg19': models.vgg19(pretrained=True).features.to(device).eval(),
+    'vgg19': vgg19(weights=VGG19_Weights.DEFAULT).features.to(device).eval(),
     'vit': timm.create_model('vit_base_patch16_224', pretrained=True).to(device).eval(),  # Load ViT model
-    'inception': models.inception_v3(pretrained=True, transform_input=False).to(device).eval()
+    'inception': inception_v3(weights=Inception_V3_Weights.DEFAULT, transform_input=False).to(device).eval()
 }
 
 # Disable gradients for all models
@@ -64,7 +79,7 @@ for _, model in models.items():
         param.requires_grad = False
 
 # Load your image
-img_path = 'wallpaper1.jpg'  # Update with your image path
+img_path = 'image_input/wallpaper1.jpg'  # Update with your image path
 original_image = load_image(img_path)
 
 # Apply DeepDream

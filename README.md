@@ -23,8 +23,23 @@ To run the code, you need Python 3.x and the following dependencies:
 - moviepy
 - timm (for Vision Transformer)
 
-You can install these packages using pip:
-```bash pip install torch torchvision opencv-python numpy moviepy timm```
+1. Install `uv`:
+    
+    Windows:
+
+    ```powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"```
+
+  
+    Mac or Linux:
+
+    ```curl -LsSf https://astral.sh/uv/install.sh | sh```
+
+2. Sync Dependancies:
+
+    ```uv sync```
+  
+
+
 
 ## Usage
 
@@ -32,13 +47,13 @@ You can install these packages using pip:
 2. Place the image you want to transform in the project directory.
 3. Update img_path in the script with the path to your image.
 4. Run the script:
-```bash python deepdream_visualization.py```
+```uv run deepdream.py```
 5. The script will generate a video file deepdream_video.mp4 showing the transformation process for each model.
 
 ### Repository Structure
 - **deepdream.py** : The main script with the DeepDream algorithm and video generation logic.
 - **deepdream_video.mp4** : Video output of the transformations (generated after running the script).
-- **your_image.jpg** : Example input image (replace with your image).
+- **input_image/your_image.jpg** : Example input image (replace with your image).
 
 ## License
 This project is open-sourced under the MIT License. See the LICENSE file for more details.
